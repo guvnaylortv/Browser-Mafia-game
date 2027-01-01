@@ -21,7 +21,14 @@ const requiredIds = [
   "log",
   "saveButton",
   "loadButton",
-  "newButton"
+  "newButton",
+  "skipDayButton",
+  "recruitList",
+  "missionMember",
+  "missionList",
+  "cityPageButton",
+  "recruitPageButton",
+  "missionsPageButton"
 ];
 
 for (const id of requiredIds) {

@@ -277,6 +277,54 @@
       text-transform: uppercase;
     }
 
+    .page-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+    }
+
+    .page-button {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      background: var(--panel-deep);
+      color: var(--text);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: .62rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .page-button.active {
+      border-color: var(--accent);
+      color: var(--accent-bright);
+      background: rgba(216, 183, 108, .1);
+    }
+
+    .page {
+      margin-top: 16px;
+    }
+
+    .page[hidden] {
+      display: none;
+    }
+
+    select {
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--panel-deep);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
     @media (max-width: 700px) {
       .app {
         padding: 16px;
@@ -303,7 +351,13 @@
     <div id="stats" class="stats" aria-label="Game statistics"></div>
     <p id="status" class="status"></p>
 
-    <main class="layout">
+    <nav class="page-nav" aria-label="Game pages">
+      <button id="cityPageButton" class="page-button active" type="button" aria-pressed="true">City</button>
+      <button id="recruitPageButton" class="page-button" type="button" aria-pressed="false">Recruit</button>
+      <button id="missionsPageButton" class="page-button" type="button" aria-pressed="false">Missions</button>
+    </nav>
+
+    <main id="cityPage" class="layout">
       <section class="panel" aria-labelledby="actions-title">
         <span class="label">Choose your next move</span>
         <h2 id="actions-title">The city</h2>
@@ -315,6 +369,7 @@
           <button id="saveButton" class="save-button" type="button">Save game</button>
           <button id="loadButton" class="save-button" type="button">Load game</button>
           <button id="newButton" class="save-button" type="button">New game</button>
+          <button id="skipDayButton" class="save-button" type="button">Skip day</button>
         </div>
       </section>
 
@@ -324,6 +379,23 @@
         <div id="characters" class="characters"></div>
       </aside>
     </main>
+
+    <section id="recruitPage" class="panel page" aria-labelledby="recruit-title" hidden>
+      <span class="label">Grow your crew</span>
+      <h2 id="recruit-title">Recruitment</h2>
+      <p class="description">Hire members for your crew. Each role helps on missions.</p>
+      <div id="recruitList" class="actions"></div>
+    </section>
+
+    <section id="missionsPage" class="panel page" aria-labelledby="missions-title" hidden>
+      <span class="label">Put your crew to work</span>
+      <h2 id="missions-title">Missions</h2>
+      <p class="description">Send an available member on a job. Each member can work once per day.</p>
+      <label class="label" for="missionMember">Send member</label>
+      <select id="missionMember"></select>
+      <p id="missionEmpty" class="description">Hire a member before sending missions.</p>
+      <div id="missionList" class="actions"></div>
+    </section>
 
     <section class="panel" aria-labelledby="log-title">
       <span class="label">Case file</span>
@@ -470,6 +542,19 @@
       { text: "A quiet night. Your name travels well.", respect: 2 }
     ];
 
+    const candidates = [
+      { id: "mickey", name: "Mickey “Two-Cents” Doyle", role: "Lookout", cost: 150, detail: "Reduces mission heat." },
+      { id: "rosa", name: "Rosa Vela", role: "Bookkeeper", cost: 200, detail: "Increases mission pay." },
+      { id: "joe", name: "Big Joe", role: "Muscle", cost: 250, detail: "Improves mission success." },
+      { id: "lena", name: "Lena Park", role: "Driver", cost: 300, detail: "Reduces mission heat." }
+    ];
+
+    const missions = [
+      { id: "debt", label: "Collect a debt", detail: "Steady pay. Low heat.", cash: 120, heat: 4, respect: 2, chance: .85 },
+      { id: "shipment", label: "Run a shipment", detail: "Good pay. More heat.", cash: 220, heat: 10, respect: 3, chance: .7 },
+      { id: "stash", label: "Hit a stash house", detail: "High pay. High risk.", cash: 350, heat: 18, respect: 5, chance: .5 }
+    ];
+
     function initialState() {
       return {
         day: 1,
@@ -478,6 +563,7 @@
         respect: 0,
         heat: 0,
         location: "docks",
+        recruited: [],
         log: ["New York, 1937. You have $500 and a name to make."],
         over: false,
         won: false
@@ -485,6 +571,7 @@
     }
 
     let state = initialState();
+    let currentPage = "city";
 
     function make(tag, className, text) {
       const node = document.createElement(tag);
@@ -568,13 +655,142 @@
       }
     }
 
+    function renderPage() {
+      for (const id of ["city", "recruit", "missions"]) {
+        const page = document.getElementById(`${id}Page`);
+        const button = document.getElementById(`${id}PageButton`);
+        if (page) page.hidden = id !== currentPage;
+        if (button) {
+          button.className = `page-button${id === currentPage ? " active" : ""}`;
+          button.setAttribute("aria-pressed", String(id === currentPage));
+        }
+      }
+    }
+
+    function showPage(page) {
+      currentPage = page;
+      renderPage();
+    }
+
+    function availableMembers() {
+      return state.recruited.map((member) => {
+        const candidate = candidates.find((item) => item.id === member.id);
+        return candidate ? { ...candidate, busyDay: member.busyDay } : null;
+      }).filter((member) => member && member.busyDay !== state.day);
+    }
+
+    function renderRecruitment() {
+      const container = document.getElementById("recruitList");
+      const cards = candidates.map((candidate) => {
+        const hired = state.recruited.some((member) => member.id === candidate.id);
+        const button = make("button", "action-button");
+        button.type = "button";
+        button.disabled = hired || state.over || state.cash < candidate.cost;
+        button.append(
+          make("strong", "", candidate.name),
+          make("small", "", `${candidate.role} / $${candidate.cost} — ${hired ? "Hired" : candidate.detail}`)
+        );
+        button.addEventListener("click", () => hireMember(candidate));
+        return button;
+      });
+      container.replaceChildren(...cards);
+    }
+
+    function hireMember(candidate) {
+      if (state.over) return;
+      if (state.recruited.some((member) => member.id === candidate.id)) {
+        addLog(`${candidate.name} is already in your crew.`);
+        render();
+        return;
+      }
+      if (state.cash < candidate.cost) {
+        addLog("You do not have enough cash to hire that member.");
+        render();
+        return;
+      }
+      state.cash -= candidate.cost;
+      state.recruited.push({ id: candidate.id, busyDay: 0 });
+      addLog(`${candidate.name} joined your crew.`);
+      render();
+    }
+
+    function renderMissions() {
+      const select = document.getElementById("missionMember");
+      const previous = select.value || "";
+      const members = availableMembers();
+      const options = members.map((member) => {
+        const option = make("option", "", `${member.name} — ${member.role}`);
+        option.value = member.id;
+        return option;
+      });
+      select.replaceChildren(...options);
+      select.value = members.some((member) => member.id === previous) ? previous : (members[0] ? members[0].id : "");
+      document.getElementById("missionEmpty").hidden = members.length > 0;
+      const container = document.getElementById("missionList");
+      const buttons = missions.map((mission) => {
+        const button = make("button", "action-button");
+        button.type = "button";
+        button.disabled = members.length === 0 || state.over;
+        button.append(make("strong", "", mission.label), make("small", "", mission.detail));
+        button.addEventListener("click", () => doMission(mission));
+        return button;
+      });
+      container.replaceChildren(...buttons);
+    }
+
+    function doMission(mission) {
+      if (state.over) return;
+      const memberId = document.getElementById("missionMember").value;
+      const member = state.recruited.find((item) => item.id === memberId);
+      const candidate = candidates.find((item) => item.id === memberId);
+      if (!member || !candidate || member.busyDay === state.day) {
+        addLog("Choose an available member for the mission.");
+        render();
+        return;
+      }
+      let payout = mission.cash;
+      let heat = mission.heat;
+      let chance = mission.chance;
+      if (candidate.role === "Bookkeeper") payout += 40;
+      if (candidate.role === "Muscle") chance += .1;
+      if (candidate.role === "Driver") heat -= 3;
+      if (candidate.role === "Lookout") heat -= 2;
+      member.busyDay = state.day;
+      if (Math.random() < Math.min(.95, chance)) {
+        state.cash += payout;
+        state.respect += mission.respect;
+        state.heat = Math.max(0, Math.min(100, state.heat + heat));
+        addLog(`${candidate.name} completed ${mission.label}: +$${payout}.`);
+      } else {
+        state.heat = Math.max(0, Math.min(100, state.heat + heat + 5));
+        addLog(`${candidate.name} failed ${mission.label}. Heat rises.`);
+      }
+      randomEvent();
+      advanceTime();
+      checkEnd();
+      render();
+    }
+
+    function skipDay() {
+      if (state.over) return;
+      state.day += 1;
+      state.slot = 0;
+      state.heat = Math.max(0, state.heat - 5);
+      addLog(`Day ${state.day} begins. Your crew rests and the heat cools.`);
+      checkEnd();
+      render();
+    }
+
     function render() {
       renderStats();
       renderStatus();
       renderLocations();
       renderActions();
       renderCharacters();
+      renderRecruitment();
+      renderMissions();
       renderLog();
+      renderPage();
     }
 
     function randomEvent() {
@@ -648,7 +864,8 @@
         state = {
           ...base,
           ...parsed,
-          log: Array.isArray(parsed.log) ? parsed.log : base.log
+          log: Array.isArray(parsed.log) ? parsed.log : base.log,
+          recruited: Array.isArray(parsed.recruited) ? parsed.recruited : []
         };
         addLog("Save loaded.");
       } catch {
@@ -665,6 +882,10 @@
     document.getElementById("saveButton").addEventListener("click", saveGame);
     document.getElementById("loadButton").addEventListener("click", loadGame);
     document.getElementById("newButton").addEventListener("click", newGame);
+    document.getElementById("skipDayButton").addEventListener("click", skipDay);
+    document.getElementById("cityPageButton").addEventListener("click", () => showPage("city"));
+    document.getElementById("recruitPageButton").addEventListener("click", () => showPage("recruit"));
+    document.getElementById("missionsPageButton").addEventListener("click", () => showPage("missions"));
     render();
   </script>
 </body>
