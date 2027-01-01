@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A standalone text-based mafia era browser game.">
+  <title>Browser Mafia | 1937</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101a1d;
+      --panel: #172629;
+      --panel-deep: #0c1719;
+      --line: #354a4d;
+      --text: #ece8dc;
+      --muted: #9aaba7;
+      --accent: #d8b76c;
+      --accent-bright: #f1d79a;
+      --danger: #d8907d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: radial-gradient(circle at top, #1d3033, var(--bg) 55%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent-bright);
+      outline-offset: 3px;
+    }
+
+    .app {
+      width: min(920px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    header {
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow,
+    .label,
+    .stat,
+    .location-button,
+    .action-button,
+    .save-button {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: .68rem;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 7vw, 4rem);
+      letter-spacing: -.06em;
+      line-height: 1;
+    }
+
+    .subtitle,
+    .description,
+    .character-line,
+    .status {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .subtitle {
+      margin: 0;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 18px 0;
+    }
+
+    .stat {
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: var(--panel-deep);
+      color: var(--accent-bright);
+      font-size: .68rem;
+    }
+
+    .status {
+      margin: 0 0 18px;
+      font-size: .9rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr);
+      gap: 16px;
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: rgba(23, 38, 41, .9);
+    }
+
+    .panel h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 12px;
+      color: var(--accent);
+      font-size: .58rem;
+    }
+
+    .description {
+      margin: 0 0 16px;
+      font-size: .88rem;
+    }
+
+    .locations,
+    .actions {
+      display: grid;
+      gap: 8px;
+    }
+
+    .locations {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-bottom: 18px;
+    }
+
+    .location-button,
+    .action-button,
+    .save-button {
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--panel-deep);
+      color: var(--text);
+      text-align: left;
+    }
+
+    .location-button {
+      padding: 10px 8px;
+      font-size: .58rem;
+      text-align: center;
+    }
+
+    .location-button.active,
+    .action-button:hover,
+    .location-button:hover {
+      border-color: var(--accent);
+      background: rgba(216, 183, 108, .1);
+    }
+
+    .action-button {
+      display: grid;
+      gap: 5px;
+      width: 100%;
+      padding: 12px;
+    }
+
+    .action-button strong {
+      color: var(--accent-bright);
+      font-family: var(--sans);
+      font-size: .88rem;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .action-button small {
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: .72rem;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .characters {
+      display: grid;
+      gap: 10px;
+    }
+
+    .character-card {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .character-card:last-child {
+      border-bottom: 0;
+    }
+
+    .character-card strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--accent-bright);
+      font-size: .85rem;
+    }
+
+    .character-role {
+      color: var(--accent);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: .55rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .character-line {
+      margin: 6px 0 0;
+      font-size: .78rem;
+      font-style: italic;
+    }
+
+    .log {
+      max-height: 230px;
+      margin: 16px 0 0;
+      padding: 12px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      background: var(--panel-deep);
+    }
+
+    .log p {
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.45;
+    }
+
+    .log p:last-child {
+      margin-bottom: 0;
+      color: var(--text);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .save-button {
+      padding: 10px 12px;
+      font-size: .6rem;
+    }
+
+    .save-button:hover {
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    footer {
+      padding: 20px 0 4px;
+      color: #687d7c;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: .55rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 700px) {
+      .app {
+        padding: 16px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .locations {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <p class="eyebrow">NEW YORK / 1937</p>
+      <h1>Browser Mafia</h1>
+      <p class="subtitle">A fictional text-based mafia story.</p>
+    </header>
+
+    <div id="stats" class="stats" aria-label="Game statistics"></div>
+    <p id="status" class="status"></p>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="actions-title">
+        <span class="label">Choose your next move</span>
+        <h2 id="actions-title">The city</h2>
+        <div id="locationButtons" class="locations"></div>
+        <h2 id="locationTitle"></h2>
+        <p id="locationDescription" class="description"></p>
+        <div id="actions" class="actions"></div>
+        <div class="controls">
+          <button id="saveButton" class="save-button" type="button">Save game</button>
+          <button id="loadButton" class="save-button" type="button">Load game</button>
+          <button id="newButton" class="save-button" type="button">New game</button>
+        </div>
+      </section>
+
+      <aside class="panel" aria-labelledby="characters-title">
+        <span class="label">People in your orbit</span>
+        <h2 id="characters-title">Characters</h2>
+        <div id="characters" class="characters"></div>
+      </aside>
+    </main>
+
+    <section class="panel" aria-labelledby="log-title">
+      <span class="label">Case file</span>
+      <h2 id="log-title">Latest events</h2>
+      <div id="log" class="log" aria-live="polite"></div>
+    </section>
+
+    <footer>Fictional mafia era story / Text-based browser game</footer>
+    <noscript>This game needs JavaScript to run.</noscript>
+  </div>
+
+  <script>
+    const slots = ["Morning", "Afternoon", "Night"];
+    const saveKey = "browserMafiaSaveV1";
+
+    const locations = {
+      docks: {
+        name: "The Docks",
+        description: "Crates, cranes, and men who ask no questions.",
+        actions: [
+          {
+            label: "Work the docks",
+            detail: "Earn a steady wage.",
+            run: () => ({ cash: 60, heat: 2, text: "You unload crates and earn an honest day's pay." })
+          },
+          {
+            label: "Smuggle liquor",
+            detail: "Fast money. Fast heat.",
+            run: () => ({ cash: 140, heat: 10, text: "You move a hidden shipment through the docks." })
+          },
+          {
+            label: "Run Frank's errand",
+            detail: "Earn cash and respect.",
+            run: () => ({ cash: 80, respect: 5, heat: 8, text: "Frank's errand is done without questions." })
+          }
+        ]
+      },
+      speakeasy: {
+        name: "The Speakeasy",
+        description: "Music, secrets, and a back room full of favors.",
+        actions: [
+          {
+            label: "Work the room",
+            detail: "Build respect.",
+            run: () => ({ respect: 6, text: "You learn who owes who and who wants in." })
+          },
+          {
+            label: "Host a party",
+            detail: "Costs $80. Builds respect.",
+            cost: 80,
+            run: () => ({ respect: 10, heat: 4, text: "The room is packed and talking about you." })
+          },
+          {
+            label: "Take Sal's job",
+            detail: "Big payday. Big heat.",
+            run: () => ({ cash: 250, respect: 8, heat: 16, text: "Sal's job is done. The boss noticed." })
+          }
+        ]
+      },
+      garage: {
+        name: "The Garage",
+        description: "Oil, engines, and getaway cars.",
+        actions: [
+          {
+            label: "Fix cars",
+            detail: "Earn money.",
+            run: () => ({ cash: 90, heat: 2, text: "You keep the crew's cars running." })
+          },
+          {
+            label: "Eddie's modification",
+            detail: "Earn cash and heat.",
+            run: () => ({ cash: 150, heat: 7, text: "Eddie's car leaves with a new engine." })
+          },
+          {
+            label: "Lay low",
+            detail: "Costs $40. Reduces heat.",
+            cost: 40,
+            run: () => ({ heat: -18, text: "You keep your head down and let the heat cool." })
+          }
+        ]
+      }
+    };
+
+    const characters = [
+      { name: "Frank “Two-Tone” Cole", role: "Docks enforcer", place: "The Docks", line: "“The water keeps its secrets.”" },
+      { name: "Nina Bell", role: "Speakeasy singer", place: "The Speakeasy", line: "“Every song has a second verse.”" },
+      { name: "Sal Moretti", role: "Family boss", place: "The Speakeasy", line: "“Loyalty is expensive.”" },
+      { name: "Eddie “Keys” Romano", role: "Mechanic", place: "The Garage", line: "“Every car has a purpose.”" },
+      { name: "Detective Walsh", role: "Police", place: "Everywhere", line: "“I'm watching you.”" }
+    ];
+
+    const randomEvents = [
+      { text: "A rival crew makes trouble. Heat rises.", heat: 5 },
+      { text: "A cop asks questions. Heat rises.", heat: 6 },
+      { text: "A street tip pays off. You find $40.", cash: 40 },
+      { text: "A quiet night. Your name travels well.", respect: 2 }
+    ];
+
+    function initialState() {
+      return {
+        day: 1,
+        slot: 0,
+        cash: 500,
+        respect: 0,
+        heat: 0,
+        location: "docks",
+        log: ["New York, 1937. You have $500 and a name to make."],
+        over: false,
+        won: false
+      };
+    }
+
+    let state = initialState();
+
+    function make(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function addLog(text) {
+      state.log.push(text);
+      if (state.log.length > 12) state.log.shift();
+    }
+
+    function renderStats() {
+      const stats = document.getElementById("stats");
+      stats.replaceChildren(
+        make("span", "stat", `Day ${state.day} / ${slots[state.slot]}`),
+        make("span", "stat", `$${state.cash}`),
+        make("span", "stat", `Respect ${state.respect}`),
+        make("span", "stat", `Heat ${state.heat}`)
+      );
+    }
+
+    function renderLocations() {
+      const container = document.getElementById("locationButtons");
+      const buttons = Object.entries(locations).map(([id, location]) => {
+        const button = make("button", `location-button${state.location === id ? " active" : ""}`, location.name);
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(state.location === id));
+        button.addEventListener("click", () => {
+          state.location = id;
+          render();
+        });
+        return button;
+      });
+      container.replaceChildren(...buttons);
+    }
+
+    function renderActions() {
+      const location = locations[state.location];
+      document.getElementById("locationTitle").textContent = location.name;
+      document.getElementById("locationDescription").textContent = location.description;
+      const container = document.getElementById("actions");
+      const buttons = location.actions.map((action) => {
+        const button = make("button", "action-button");
+        button.type = "button";
+        button.append(make("strong", "", action.label), make("small", "", action.detail));
+        button.addEventListener("click", () => doAction(action));
+        return button;
+      });
+      container.replaceChildren(...buttons);
+    }
+
+    function renderCharacters() {
+      const container = document.getElementById("characters");
+      const cards = characters.map((character) => {
+        const card = make("div", "character-card");
+        card.append(
+          make("strong", "", character.name),
+          make("span", "character-role", `${character.role} / ${character.place}`),
+          make("p", "character-line", character.line)
+        );
+        return card;
+      });
+      container.replaceChildren(...cards);
+    }
+
+    function renderLog() {
+      const container = document.getElementById("log");
+      container.replaceChildren(...state.log.map((entry) => make("p", "", entry)));
+    }
+
+    function renderStatus() {
+      const status = document.getElementById("status");
+      if (state.won) {
+        status.textContent = "You built an empire. The city knows your name.";
+      } else if (state.over) {
+        status.textContent = "Your run is over. Start a new game or load a save.";
+      } else {
+        status.textContent = "Goal: reach $5,000 and 50 respect in 7 days. Heat 100 ends the run.";
+      }
+    }
+
+    function render() {
+      renderStats();
+      renderStatus();
+      renderLocations();
+      renderActions();
+      renderCharacters();
+      renderLog();
+    }
+
+    function randomEvent() {
+      if (Math.random() >= .35) return;
+      const event = randomEvents[Math.floor(Math.random() * randomEvents.length)];
+      state.cash += event.cash || 0;
+      state.respect += event.respect || 0;
+      state.heat = Math.max(0, Math.min(100, state.heat + (event.heat || 0)));
+      addLog(event.text);
+    }
+
+    function advanceTime() {
+      state.slot += 1;
+      if (state.slot >= slots.length) {
+        state.slot = 0;
+        state.day += 1;
+        addLog(`Day ${state.day} begins.`);
+      }
+    }
+
+    function checkEnd() {
+      if (state.cash >= 5000 && state.respect >= 50) {
+        state.over = true;
+        state.won = true;
+        addLog("You built an empire. The city knows your name.");
+      } else if (state.heat >= 100) {
+        state.over = true;
+        addLog("The police raid your operation. Your run is over.");
+      } else if (state.day > 7) {
+        state.over = true;
+        addLog("Time is up. The city moves on without you.");
+      }
+    }
+
+    function doAction(action) {
+      if (state.over) return;
+      if (action.cost && state.cash < action.cost) {
+        addLog("You do not have enough cash for that.");
+        render();
+        return;
+      }
+      if (action.cost) state.cash -= action.cost;
+      const result = action.run();
+      state.cash += result.cash || 0;
+      state.respect += result.respect || 0;
+      state.heat = Math.max(0, Math.min(100, state.heat + (result.heat || 0)));
+      addLog(result.text);
+      randomEvent();
+      advanceTime();
+      checkEnd();
+      render();
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(saveKey, JSON.stringify(state));
+        addLog("Game saved.");
+      } catch {
+        addLog("Saving is unavailable in this browser.");
+      }
+      render();
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(saveKey);
+        if (!raw) throw new Error("No save");
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.cash !== "number") throw new Error("Bad save");
+        const base = initialState();
+        state = {
+          ...base,
+          ...parsed,
+          log: Array.isArray(parsed.log) ? parsed.log : base.log
+        };
+        addLog("Save loaded.");
+      } catch {
+        addLog("No valid save was found.");
+      }
+      render();
+    }
+
+    function newGame() {
+      state = initialState();
+      render();
+    }
+
+    document.getElementById("saveButton").addEventListener("click", saveGame);
+    document.getElementById("loadButton").addEventListener("click", loadGame);
+    document.getElementById("newButton").addEventListener("click", newGame);
+    render();
+  </script>
+</body>
+</html>
