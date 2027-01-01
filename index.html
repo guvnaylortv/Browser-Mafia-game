@@ -383,6 +383,50 @@
           }
         ]
       },
+      bank: {
+        name: "The Bank",
+        description: "Marble floors, private ledgers, and quiet money.",
+        actions: [
+          {
+            label: "Balance the books",
+            detail: "Earn money with little heat.",
+            run: () => ({ cash: 110, heat: 3, text: "Marie’s books balance for another month." })
+          },
+          {
+            label: "Move money through the bank",
+            detail: "Big money. Big heat.",
+            run: () => ({ cash: 220, respect: 4, heat: 12, text: "The transfer clears without a sound." })
+          },
+          {
+            label: "Ask Marie for a favor",
+            detail: "Build respect.",
+            run: () => ({ respect: 5, heat: 2, text: "Marie owes you one more favor." })
+          }
+        ]
+      },
+      hotel: {
+        name: "The Hotel",
+        description: "Private rooms, private conversations.",
+        actions: [
+          {
+            label: "Gather information",
+            detail: "Learn what the city knows.",
+            run: () => ({ respect: 4, heat: 2, text: "You leave with names, numbers, and a few useful secrets." })
+          },
+          {
+            label: "Host a meeting",
+            detail: "Costs $100. Earn cash and respect.",
+            cost: 100,
+            run: () => ({ cash: 180, respect: 6, heat: 5, text: "The meeting goes well and the envelope is heavier." })
+          },
+          {
+            label: "Lay low upstairs",
+            detail: "Costs $60. Greatly reduces heat.",
+            cost: 60,
+            run: () => ({ heat: -20, text: "You stay out of sight until the heat dies down." })
+          }
+        ]
+      },
       garage: {
         name: "The Garage",
         description: "Oil, engines, and getaway cars.",
@@ -412,10 +456,14 @@
       { name: "Nina Bell", role: "Speakeasy singer", place: "The Speakeasy", line: "“Every song has a second verse.”" },
       { name: "Sal Moretti", role: "Family boss", place: "The Speakeasy", line: "“Loyalty is expensive.”" },
       { name: "Eddie “Keys” Romano", role: "Mechanic", place: "The Garage", line: "“Every car has a purpose.”" },
+      { name: "Marie Bianchi", role: "Bookkeeper", place: "The Bank", line: "“Numbers never lie. People do.”" },
+      { name: "Tommy Two-Steps", role: "Lookout", place: "The Hotel", line: "“I see everything from upstairs.”" },
       { name: "Detective Walsh", role: "Police", place: "Everywhere", line: "“I'm watching you.”" }
     ];
 
     const randomEvents = [
+      { text: "A bank auditor asks questions. Heat rises.", heat: 7 },
+      { text: "A hotel tip leads to a small payout.", cash: 75 },
       { text: "A rival crew makes trouble. Heat rises.", heat: 5 },
       { text: "A cop asks questions. Heat rises.", heat: 6 },
       { text: "A street tip pays off. You find $40.", cash: 40 },
